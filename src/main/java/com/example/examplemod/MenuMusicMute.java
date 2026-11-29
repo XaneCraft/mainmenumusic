@@ -9,11 +9,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 
-@Mod(value = "examplemod", dist = Dist.CLIENT)
-@EventBusSubscriber(modid = "examplemod", value = Dist.CLIENT)
+@Mod(value = "mainmenumusic", dist = Dist.CLIENT)
+@EventBusSubscriber(modid = "mainmenumusic", value = Dist.CLIENT)
 public class MenuMusicMute {
-    public MenuMusicMute() {
-    }
 
     // Cancel every track the game's own sound system tries to play as music.
     // Music discs (RECORDS) and ambient sounds are unaffected.
