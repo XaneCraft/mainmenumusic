@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 @EventBusSubscriber(modid = "mainmenumusic", value = Dist.CLIENT)
@@ -31,23 +32,21 @@ public class InventoryDecorationRenderer {
 
         GuiGraphicsExtractor graphics = event.getGuiGraphics();
 
-        // Player inventory screen
+        // Player inventory: original decorations only
         if (event.getScreen() instanceof InventoryScreen screen) {
 
             int x = screen.getLeftPos();
             int y = screen.getTopPos();
 
-            // Original inventory decorations
             drawDecoration(graphics, INVENTORY_DECORATION, x, y);
         }
 
-        // Regular crafting table screen
+        // Regular crafting table: crafting decorations only
         else if (event.getScreen() instanceof CraftingScreen screen) {
 
             int x = screen.getLeftPos();
             int y = screen.getTopPos();
 
-            // Crafting decorations for the 3x3 grid
             drawDecoration(graphics, CRAFTING_DECORATION, x, y);
         }
     }
