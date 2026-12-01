@@ -39,9 +39,6 @@ public class InventoryDecorationRenderer {
 
             // Original inventory decorations
             drawDecoration(graphics, INVENTORY_DECORATION, x, y);
-
-            // Crafting decorations for the 2x2 grid
-            drawDecoration(graphics, CRAFTING_DECORATION, x, y);
         }
 
         // Regular crafting table screen
