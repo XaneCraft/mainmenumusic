@@ -14,12 +14,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.slf4j.Logger;
 
-@Mod("mainmenumusic")
 @EventBusSubscriber(modid = "mainmenumusic")
 public class SpawnLootChest {
 
@@ -35,9 +33,12 @@ public class SpawnLootChest {
             Items.DIAMOND_BOOTS
     };
 
-    // Find a position three blocks away from world spawn.
+    // Find a position three blocks east of the world's default spawn.
     private static BlockPos getChestPosition(ServerLevel level) {
-        BlockPos spawn = level.getSharedSpawnPos();
+
+        BlockPos spawn = level.getRespawnData()
+                .globalPos()
+                .pos();
 
         int x = spawn.getX() + 3;
         int z = spawn.getZ();
@@ -66,13 +67,15 @@ public class SpawnLootChest {
                     Blocks.CHEST.defaultBlockState()
             );
 
-            LOGGER.info("MainMenuMusic spawn loot chest placed at {}",
-                    chestPosition);
+            LOGGER.info(
+                    "MainMenuMusic spawn loot chest placed at {}",
+                    chestPosition
+            );
 
         } else if (!level.getBlockState(chestPosition).is(Blocks.CHEST)) {
 
             LOGGER.warn(
-                    "Could not place MainMenuMusic loot chest: spawn location is occupied at {}",
+                    "Could not place MainMenuMusic loot chest: location occupied at {}",
                     chestPosition
             );
         }
@@ -84,14 +87,12 @@ public class SpawnLootChest {
             PlayerInteractEvent.RightClickBlock event
     ) {
 
-        // Only give rewards on the server.
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
 
         BlockPos chestPosition = getChestPosition(level);
 
-        // Only respond to clicks on our spawn chest.
         if (!event.getPos().equals(chestPosition)) {
             return;
         }
@@ -108,8 +109,8 @@ public class SpawnLootChest {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
 
-        // Check whether this player already claimed their rewards.
-        if (player.getTags().contains(CLAIM_TAG)) {
+        // Check whether this player has already claimed rewards.
+        if (player.getPersistentData().getBooleanOr(CLAIM_TAG, false)) {
 
             player.sendSystemMessage(
                     Component.literal(
@@ -120,15 +121,15 @@ public class SpawnLootChest {
             return;
         }
 
-        // Mark this player as having claimed their rewards.
-        player.addTag(CLAIM_TAG);
+        // Save this player's claim.
+        player.getPersistentData().putBoolean(CLAIM_TAG, true);
 
-        // Give the player one diamond sword.
+        // Give one diamond sword.
         player.getInventory().placeItemBackInInventory(
                 new ItemStack(Items.DIAMOND_SWORD)
         );
 
-        // Choose one random diamond armor piece.
+        // Choose exactly one random diamond armor piece.
         Item randomArmor = RANDOM_ARMOR[
                 level.getRandom().nextInt(RANDOM_ARMOR.length)
         ];
