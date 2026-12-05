@@ -33,7 +33,7 @@ public class SpawnLootChest {
             Items.DIAMOND_BOOTS
     };
 
-    // Find a position three blocks east of the world's default spawn.
+    // Find the chest three blocks east of world spawn.
     private static BlockPos getChestPosition(ServerLevel level) {
 
         BlockPos spawn = level.getRespawnData()
@@ -49,10 +49,21 @@ public class SpawnLootChest {
                 z
         );
 
-        return new BlockPos(x, y, z);
+        BlockPos position = new BlockPos(x, y, z);
+
+        // The height calculation can return one block above
+        // the chest after it has already been placed.
+        // Check below and return the actual chest position.
+        BlockPos below = position.below();
+
+        if (level.getBlockState(below).is(Blocks.CHEST)) {
+            return below;
+        }
+
+        return position;
     }
 
-    // Place the chest when the server starts.
+    // Place the chest when the world starts.
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
 
@@ -68,20 +79,20 @@ public class SpawnLootChest {
             );
 
             LOGGER.info(
-                    "MainMenuMusic spawn loot chest placed at {}",
+                    "MainMenuMusic loot chest placed at {}",
                     chestPosition
             );
 
         } else if (!level.getBlockState(chestPosition).is(Blocks.CHEST)) {
 
             LOGGER.warn(
-                    "Could not place MainMenuMusic loot chest: location occupied at {}",
+                    "Could not place loot chest: location occupied at {}",
                     chestPosition
             );
         }
     }
 
-    // Give each player their own rewards when they click the chest.
+    // Give each player their own rewards when they right-click.
     @SubscribeEvent
     public static void onChestRightClick(
             PlayerInteractEvent.RightClickBlock event
@@ -105,11 +116,11 @@ public class SpawnLootChest {
             return;
         }
 
-        // Prevent the normal shared chest inventory from opening.
+        // Stop the normal shared chest inventory from opening.
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
 
-        // Check whether this player has already claimed rewards.
+        // Check whether this player already claimed rewards.
         if (player.getPersistentData().getBooleanOr(CLAIM_TAG, false)) {
 
             player.sendSystemMessage(
