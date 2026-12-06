@@ -3,10 +3,9 @@ package com.xanecraft.mainmenumusic;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
-import net.minecraft.client.resources.sounds.WeighedSoundEvents;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundSource;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -20,7 +19,8 @@ import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 )
 public class ItWasMyMistakeVolume {
 
-    // Volume setting
+    // Adjust the volume here:
+    // 0.50f = 50%
     // 0.25f = 25%
     // 0.15f = 15%
     // 0.10f = 10%
@@ -37,7 +37,6 @@ public class ItWasMyMistakeVolume {
             return;
         }
 
-        // Only affect It Was My Mistake
         if (original.getIdentifier()
                 .getNamespace()
                 .equals("itwasmymistake")) {
@@ -80,7 +79,7 @@ public class ItWasMyMistakeVolume {
         }
 
         @Override
-        public SoundSource getSource() {
+        public net.minecraft.sounds.SoundSource getSource() {
             return original.getSource();
         }
 
@@ -125,9 +124,8 @@ public class ItWasMyMistakeVolume {
         }
 
         @Override
-        public Attenuation getAttenuation() {
+        public SoundInstance.Attenuation getAttenuation() {
             return original.getAttenuation();
         }
     }
 }
-
