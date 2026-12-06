@@ -19,14 +19,11 @@ import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 )
 public class ItWasMyMistakeVolume {
 
-    // Adjust the volume here:
-    // 0.50f = 50%
-    // 0.25f = 25%
-    // 0.15f = 15%
-    // 0.10f = 10%
-    // 0.05f = 5%
+    // Regular voices: 25%
+    private static final float NORMAL_VOLUME = 0.25f;
 
-    private static final float VOLUME = 0.25f;
+    // Death scream: 2%
+    private static final float DEATH_VOLUME = 0.02f;
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlaySound(PlaySoundEvent event) {
@@ -37,14 +34,23 @@ public class ItWasMyMistakeVolume {
             return;
         }
 
-        if (original.getIdentifier()
-                .getNamespace()
-                .equals("itwasmymistake")) {
+        Identifier id = original.getIdentifier();
 
-            event.setSound(
-                    new QuietSoundInstance(original, VOLUME)
-            );
+        if (!id.getNamespace().equals("itwasmymistake")) {
+            return;
         }
+
+        float multiplier = NORMAL_VOLUME;
+
+        // Specifically reduce the death scream
+        if (id.getPath().equals("kill_scream")
+                || id.getPath().equals("audiomass-output")) {
+            multiplier = DEATH_VOLUME;
+        }
+
+        event.setSound(
+                new QuietSoundInstance(original, multiplier)
+        );
     }
 
     private static class QuietSoundInstance
