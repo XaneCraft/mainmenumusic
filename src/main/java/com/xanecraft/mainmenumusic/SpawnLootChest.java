@@ -2,7 +2,11 @@
 package com.xanecraft.mainmenumusic;
 
 import com.mojang.logging.LogUtils;
+import java.util.Optional;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,10 +14,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.slf4j.Logger;
@@ -26,6 +32,9 @@ public class SpawnLootChest {
     private static final String CLAIM_TAG =
             "mainmenumusic_spawn_loot_claimed";
 
+    private static final String COMPASS_TAG =
+            "mainmenumusic_spawn_compass_given";
+
     private static final Item[] RANDOM_ARMOR = {
             Items.DIAMOND_HELMET,
             Items.DIAMOND_CHESTPLATE,
@@ -33,7 +42,6 @@ public class SpawnLootChest {
             Items.DIAMOND_BOOTS
     };
 
-    // Find the chest three blocks east of world spawn.
     private static BlockPos getChestPosition(ServerLevel level) {
 
         BlockPos spawn = level.getRespawnData()
@@ -50,10 +58,6 @@ public class SpawnLootChest {
         );
 
         BlockPos position = new BlockPos(x, y, z);
-
-        // The height calculation can return one block above
-        // the chest after it has already been placed.
-        // Check below and return the actual chest position.
         BlockPos below = position.below();
 
         if (level.getBlockState(below).is(Blocks.CHEST)) {
@@ -63,12 +67,10 @@ public class SpawnLootChest {
         return position;
     }
 
-    // Place the chest when the world starts.
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
 
         ServerLevel level = event.getServer().overworld();
-
         BlockPos chestPosition = getChestPosition(level);
 
         if (level.getBlockState(chestPosition).isAir()) {
@@ -92,11 +94,60 @@ public class SpawnLootChest {
         }
     }
 
-    // Give each player their own rewards when they right-click.
+    // Give each player a Spawn Chest Compass when they join.
+    @SubscribeEvent
+    public static void onPlayerLogin(
+            PlayerEvent.PlayerLoggedInEvent event) {
+
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        if (player.getPersistentData().getBooleanOr(
+                COMPASS_TAG, false)) {
+            return;
+        }
+
+        BlockPos chestPosition = getChestPosition(level);
+
+        ItemStack compass = new ItemStack(Items.COMPASS);
+
+        compass.set(
+                DataComponents.LODESTONE_TRACKER,
+                new LodestoneTracker(
+                        Optional.of(
+                                GlobalPos.of(
+                                        level.dimension(),
+                                        chestPosition
+                                )
+                        ),
+                        false
+                )
+        );
+
+        compass.set(
+                DataComponents.CUSTOM_NAME,
+                Component.literal("Spawn Chest Compass")
+        );
+
+        player.getInventory().placeItemBackInInventory(compass);
+
+        player.getPersistentData().putBoolean(COMPASS_TAG, true);
+
+        player.sendSystemMessage(
+                Component.literal(
+                        "You received a Spawn Chest Compass!"
+                )
+        );
+    }
+
     @SubscribeEvent
     public static void onChestRightClick(
-            PlayerInteractEvent.RightClickBlock event
-    ) {
+            PlayerInteractEvent.RightClickBlock event) {
 
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
@@ -116,12 +167,11 @@ public class SpawnLootChest {
             return;
         }
 
-        // Stop the normal shared chest inventory from opening.
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
 
-        // Check whether this player already claimed rewards.
-        if (player.getPersistentData().getBooleanOr(CLAIM_TAG, false)) {
+        if (player.getPersistentData().getBooleanOr(
+                CLAIM_TAG, false)) {
 
             player.sendSystemMessage(
                     Component.literal(
@@ -132,15 +182,12 @@ public class SpawnLootChest {
             return;
         }
 
-        // Save this player's claim.
         player.getPersistentData().putBoolean(CLAIM_TAG, true);
 
-        // Give one diamond sword.
         player.getInventory().placeItemBackInInventory(
                 new ItemStack(Items.DIAMOND_SWORD)
         );
 
-        // Choose exactly one random diamond armor piece.
         Item randomArmor = RANDOM_ARMOR[
                 level.getRandom().nextInt(RANDOM_ARMOR.length)
         ];
